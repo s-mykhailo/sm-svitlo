@@ -30,7 +30,7 @@ Android-застосунок з графіками відключень ДТЕК
 
 ## Звідки дані
 
-Графіки беруться з відкритого набору [outage-data-ua](https://github.com/Baskerville42/outage-data-ua) (`data/dnipro.json`). Є також експериментальний режим, який читає сайт ДТЕК напряму через WebView.
+Графіки беруться з відкритого набору [outage-data-ua](https://github.com/uapowerguardkit/outage-data-ua) (`data/dnipro.json`). Є також експериментальний режим, який читає сайт ДТЕК напряму через WebView.
 
 ## Технічне
 

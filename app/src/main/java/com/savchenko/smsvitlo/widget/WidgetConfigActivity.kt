@@ -44,7 +44,7 @@ class WidgetConfigActivity : ComponentActivity() {
         setContent {
             AppTheme {
                 var cfg by remember { mutableStateOf(st.widget(id)) }
-                val all = snap.allGroups.ifEmpty { (1..6).flatMap { listOf("GPV$it.1", "GPV$it.2") } }
+                val all = snap.allGroups.ifEmpty { (1..18).flatMap { listOf("GPV$it.1", "GPV$it.2") } }
                 Scaffold { pad ->
                     Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
                         Text("Віджет SM Світло", fontSize = 22.sp, fontWeight = FontWeight.Bold)

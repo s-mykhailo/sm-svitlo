@@ -22,9 +22,9 @@ import kotlin.coroutines.resume
 
 object Repository {
     private const val API =
-        "https://api.github.com/repos/Baskerville42/outage-data-ua/contents/data/dnipro.json?ref=main"
+        "https://api.github.com/repos/uapowerguardkit/outage-data-ua/contents/data/dnipro.json?ref=main"
     private const val RAW =
-        "https://raw.githubusercontent.com/Baskerville42/outage-data-ua/main/data/dnipro.json"
+        "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/dnipro.json"
     const val DTEK_URL = "https://www.dtek-dnem.com.ua/ua/shutdowns"
 
     @Volatile private var cached: Snapshot? = null

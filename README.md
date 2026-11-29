@@ -30,7 +30,7 @@ An Android app with DTEK Dnipro power outage schedules. Shows when the power goe
 
 ## Data source
 
-Schedules come from the open [outage-data-ua](https://github.com/Baskerville42/outage-data-ua) dataset (`data/dnipro.json`). There is also an experimental option to read the DTEK website directly through a WebView.
+Schedules come from the open [outage-data-ua](https://github.com/uapowerguardkit/outage-data-ua) dataset (`data/dnipro.json`). There is also an experimental option to read the DTEK website directly through a WebView.
 
 ## Tech
 

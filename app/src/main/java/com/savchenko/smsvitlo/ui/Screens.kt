@@ -419,7 +419,7 @@ fun EntrySheet(s: Snapshot, initial: Settings.Entry?, onDismiss: () -> Unit, onS
     var id by remember { mutableStateOf(initial?.id ?: "GPV1.1") }
     var label by remember { mutableStateOf(initial?.label ?: "") }
     var showCek by remember { mutableStateOf(initial?.id?.let { Parser.sortKey(it).first == 1 } ?: false) }
-    val all = s.allGroups.ifEmpty { (1..6).flatMap { listOf("GPV$it.1", "GPV$it.2") } }
+    val all = s.allGroups.ifEmpty { (1..18).flatMap { listOf("GPV$it.1", "GPV$it.2") } }
     val main = all.filter { Parser.sortKey(it).first == 0 }
     val cek = all.filter { Parser.sortKey(it).first == 1 }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
