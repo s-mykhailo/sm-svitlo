@@ -35,6 +35,7 @@ import com.savchenko.smsvitlo.data.Parser
 import com.savchenko.smsvitlo.data.Settings
 import com.savchenko.smsvitlo.data.Snapshot
 import com.savchenko.smsvitlo.logic.Timeline
+import com.savchenko.smsvitlo.work.Updater
 import java.text.SimpleDateFormat
 import java.time.Duration
 import java.time.LocalDate
@@ -90,6 +91,7 @@ fun HomeScreen(
     s: Snapshot, entries: List<Settings.Entry>, tick: Long,
     onOpen: (Settings.Entry) -> Unit, onEdit: (Settings.Entry) -> Unit, onDelete: (Settings.Entry) -> Unit,
     onAdd: () -> Unit,
+    update: Updater.Release? = null, onUpdate: () -> Unit = {}, onDismissUpdate: () -> Unit = {},
 ) {
     @Suppress("UNUSED_EXPRESSION") tick
     val look = LocalLook.current!!
@@ -98,6 +100,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(14.dp, 4.dp, 14.dp, 100.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (update != null) item { UpdateBanner(update, onUpdate, onDismissUpdate) }
             if (s.emergency || s.attention != null) item { AttentionCard(s) }
             if (entries.isEmpty()) item { EmptyState() }
             items(entries, key = { it.key }) { e ->
@@ -145,6 +148,26 @@ fun AttentionCard(s: Snapshot) {
                     Text(s.attention, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun UpdateBanner(update: Updater.Release, onUpdate: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.SystemUpdate, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Доступне оновлення ${update.version}", color = MaterialTheme.colorScheme.onPrimaryContainer, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text("Натисніть, щоб завантажити", fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+            }
+            TextButton(onClick = onUpdate) { Text("Оновити") }
+            IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "Закрити", tint = MaterialTheme.colorScheme.onPrimaryContainer) }
         }
     }
 }

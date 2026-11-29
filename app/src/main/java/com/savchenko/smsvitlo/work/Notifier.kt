@@ -25,6 +25,7 @@ object Notifier {
     const val CH_REMIND = "remind"
     const val CH_ATTENTION = "attention"
     const val CH_LIVE = "live"
+    const val CH_UPDATE = "update"
 
     fun createChannels(c: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -35,6 +36,7 @@ object Notifier {
         nm.createNotificationChannel(NotificationChannel(CH_LIVE, "Моніторинг у реальному часі", NotificationManager.IMPORTANCE_LOW).apply {
             setShowBadge(false)
         })
+        nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "Оновлення застосунку", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     fun openApp(c: Context): PendingIntent = PendingIntent.getActivity(

@@ -46,6 +46,8 @@ import com.savchenko.smsvitlo.work.LiveService
 import com.savchenko.smsvitlo.work.Notifier
 import com.savchenko.smsvitlo.work.Sync
 import com.savchenko.smsvitlo.work.SyncWorker
+import com.savchenko.smsvitlo.work.UpdateCheckWorker
+import com.savchenko.smsvitlo.work.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -57,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var st: Settings
     private lateinit var look: Look
     private val entries = mutableStateOf(emptyList<Settings.Entry>())
+    private val update = mutableStateOf<Updater.Release?>(null)
 
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -68,14 +71,17 @@ class MainActivity : ComponentActivity() {
         entries.value = st.entries
         Notifier.createChannels(this)
         SyncWorker.schedule(this)
+        UpdateCheckWorker.schedule(this)
         Alarms.scheduleTick(this)
         if (Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
         if (st.liveMode && !LiveService.running) LiveService.start(this)
         snapshot.value = Repository.current(this)
+        update.value = Updater.pending(this)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 refresh(direct = st.directDtek, silent = true)
+                launch { Updater.check(this@MainActivity); update.value = Updater.pending(this@MainActivity) }
                 var n = 0
                 while (true) {
                     delay(30_000)
@@ -171,7 +177,17 @@ class MainActivity : ComponentActivity() {
                             onOpen = { screen = "detail:" + it.key },
                             onEdit = { sheetFor = it; sheetOpen = true },
                             onDelete = { toDelete = it },
-                            onAdd = { sheetFor = null; sheetOpen = true })
+                            onAdd = { sheetFor = null; sheetOpen = true },
+                            update = update.value,
+                            onUpdate = {
+                                val r = update.value ?: return@HomeScreen
+                                if (Updater.canInstall(this@MainActivity)) Updater.download(this@MainActivity, r)
+                                else Updater.requestInstallPermission(this@MainActivity)
+                            },
+                            onDismissUpdate = {
+                                update.value?.let { Updater.dismiss(this@MainActivity, it.tag) }
+                                update.value = null
+                            })
                     }
                 }
             }
