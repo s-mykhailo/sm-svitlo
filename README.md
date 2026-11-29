@@ -28,6 +28,10 @@ An Android app with DTEK Dnipro power outage schedules. Shows when the power goe
   <img src="docs/screenshots/settings-updates.jpg" width="200">
 </p>
 
+## Privacy
+
+On each successful background sync the app sends an anonymous daily ping (a random install ID, no personal or device data) to a usage counter; the code is open source and inspectable.
+
 ## Data source
 
 Schedules come from the open [outage-data-ua](https://github.com/uapowerguardkit/outage-data-ua) dataset (`data/dnipro.json`). There is also an experimental option to read the DTEK website directly through a WebView.

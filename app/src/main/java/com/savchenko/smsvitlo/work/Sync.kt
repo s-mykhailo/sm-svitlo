@@ -59,6 +59,7 @@ object Sync {
 class SyncWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     override suspend fun doWork(): Result {
         val r = Sync.run(applicationContext, direct = false)
+        if (r.ok) Analytics.ping(applicationContext)
         return if (r.ok) Result.success() else Result.retry()
     }
 
