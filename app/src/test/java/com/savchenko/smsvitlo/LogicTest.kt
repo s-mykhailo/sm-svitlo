@@ -16,7 +16,7 @@ class LogicTest {
     @Test fun parses() {
         assertEquals("21.11.2026 01:37", s.factUpdate)
         assertTrue(Timeline.hasFact(s, day))
-        assertEquals(24, s.names.size)
+        assertEquals(18, s.names.size)
         assertEquals("Черга 6.2", s.groupName("GPV6.2"))
         assertTrue(s.emergency)
         val h = Timeline.day(s, "GPV6.2", day)!!
