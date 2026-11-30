@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.savchenko.smsvitlo.data.Half
+import com.savchenko.smsvitlo.data.House
 import com.savchenko.smsvitlo.data.Parser
 import com.savchenko.smsvitlo.data.Settings
 import com.savchenko.smsvitlo.data.Snapshot
@@ -82,7 +83,28 @@ fun StatusRow(s: Snapshot, e: Settings.Entry) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val h = if (e.hasAddress) com.savchenko.smsvitlo.data.Address.status(ctx, e.key) else null
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (h?.active == true) HouseChip(h) else StatusChip(s, e.id)
+        when {
+            h?.active == true -> HouseChip(h)
+            // ADDR:-запис не має групи-черги в Timeline, тож StatusChip завжди дав би "Немає даних" - дивимось на сам статус адреси.
+            e.isAddressOnly -> AddressStatusChip(h)
+            else -> StatusChip(s, e.id)
+        }
+    }
+}
+
+/** Статус для адрес без групи-черги: лише "є світло" / "немає даних" (поки не перевірено). */
+@Composable
+private fun AddressStatusChip(h: House?) {
+    val dark = LocalDark.current
+    if (h == null) {
+        Chip("Немає даних", Icons.Outlined.HelpOutline,
+            MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        Chip(
+            "Є світло", Icons.Filled.Bolt,
+            if (dark) Color(0xFF1E3326) else Color(0xFFE6F6EA),
+            if (dark) Color(0xFFB8EBC6) else Color(0xFF1C6B36), BOLT_YELLOW,
+        )
     }
 }
 
@@ -218,11 +240,13 @@ fun EntryCard(s: Snapshot, e: Settings.Entry, timeline: Boolean, onOpen: () -> U
 fun CardHeader(s: Snapshot, e: Settings.Entry, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
+            // ADDR:-запис не має справжньої назви групи - заголовком стає сама адреса, а не сирий id.
+            val title = if (e.isAddressOnly) e.address else s.groupName(e.id)
             if (e.label.isNotBlank())
-                Text("ДТЕК  •  ${s.groupName(e.id)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-            Text(e.label.ifBlank { s.groupName(e.id) }, color = MaterialTheme.colorScheme.primary,
+                Text(if (e.isAddressOnly) title else "ДТЕК  •  $title", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            Text(e.label.ifBlank { title }, color = MaterialTheme.colorScheme.primary,
                 fontSize = 20.sp, fontWeight = FontWeight.Medium)
-            if (e.hasAddress) Text(
+            if (e.hasAddress && !(e.isAddressOnly && e.label.isBlank())) Text(
                 (if (e.approx) "≈ приблизно, за " else "") + e.address,
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

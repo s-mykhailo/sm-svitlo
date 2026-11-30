@@ -95,6 +95,22 @@ object Address {
     private fun streetsFile(c: Context) = File(c.filesDir, "streets.json")
     @Volatile private var streetsCache: JSONObject? = null
 
+    /**
+     * ДТЕК з 2026 року для Дніпра здебільшого не повертає групу на адресу (sub_type_reason
+     * порожній) - чергами більше не рахують, лише статус "є світло / немає" по самій адресі.
+     * Для таких адрес замість групи даємо синтетичний id, щоб не зав'язуватись на чергу,
+     * яку сайт може й не повернути - решта коду (графік, Model.kt) про чергу й не знає.
+     * Якщо ДТЕК колись знову почне повертати групу для цієї вулиці, refreshAll() сам
+     * підхопить справжню групу (дивись там).
+     */
+    fun addressId(city: String, street: String, house: String): String = "ADDR:$city|$street|$house"
+
+    /** Lookup для конкретного будинку: справжня група, якщо є, інакше - статус за самою адресою. */
+    fun lookupFor(city: String, street: String, h: House, approx: Boolean, km: Double? = null): Lookup {
+        val group = h.groups.firstOrNull() ?: addressId(city, street, h.num)
+        return Lookup(city, street, h.num, group, h, approx, km, h.groups.drop(1))
+    }
+
     /** Нормалізація назв для порівняння: "вул. Центральна" == "вулиця Центральна" == "Центральна вулиця". */
     fun core(s: String): String {
         val x = s.lowercase().replace('’', '\'').replace('ʼ', '\'').replace('`', '\'').replace('ё', 'е')
@@ -269,13 +285,19 @@ object Address {
     }
 
     private suspend fun fromStreet(c: Context, city: String, street: String, km: Double): Lookup? {
-        val hs = houses(c, city, street)?.filter { it.groups.isNotEmpty() } ?: return null
+        val hs = houses(c, city, street) ?: return null
         if (hs.isEmpty()) return null
-        val counts = hs.flatMap { it.groups }.groupingBy { it }.eachCount()
-        val group = counts.maxBy { it.value }.key
-        val h = hs.first { group in it.groups }
-        return Lookup(city, street, h.num, group, h, approx = true, distanceKm = km,
-            otherGroups = counts.keys.filter { it != group }.sorted())
+        val withGroups = hs.filter { it.groups.isNotEmpty() }
+        if (withGroups.isNotEmpty()) {
+            // стара поведінка, якщо ДТЕК все ж повертає чергу на цій вулиці
+            val counts = withGroups.flatMap { it.groups }.groupingBy { it }.eachCount()
+            val group = counts.maxBy { it.value }.key
+            val h = withGroups.first { group in it.groups }
+            return Lookup(city, street, h.num, group, h, approx = true, distanceKm = km,
+                otherGroups = counts.keys.filter { it != group }.sorted())
+        }
+        // групи нема (типово для Дніпра) - беремо перший будинок вулиці як приблизний
+        return lookupFor(city, street, hs.first(), approx = true, km = km)
     }
 
     // ---------------- статус адрес у збережених графіках ----------------
