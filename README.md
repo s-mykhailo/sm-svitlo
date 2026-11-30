@@ -1,5 +1,7 @@
 # SM Svitlo
 
+> **Fork:** [SM Svitlo Address](https://github.com/s-mykhailo/sm-svitlo-address) - DTEK schedules by address instead of queues.
+
 [Українська](README.uk.md)
 
 An Android app with DTEK Dnipro power outage schedules. Shows when the power goes off and on for your outage group, sends a reminder before it happens and has a home-screen widget.
