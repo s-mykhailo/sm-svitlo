@@ -9,7 +9,7 @@ final class Prefs {
     static final int DEFAULT_ACCENT = 0xFF45E0D4;
 
     private static SharedPreferences sp(Context c) {
-        return c.getSharedPreferences("sm_share_ui", Context.MODE_PRIVATE);
+        return c.getSharedPreferences("pulse_ui", Context.MODE_PRIVATE);
     }
 
     static int themeMode(Context c) { return sp(c).getInt("theme_mode", MODE_AUTO); }
