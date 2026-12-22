@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -22,7 +23,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.savchenko.smsvitlo.data.Settings
 import kotlin.math.PI
 import kotlin.math.sin
@@ -45,6 +52,13 @@ class Look(st: Settings) {
 val LocalLook = compositionLocalOf<Look?> { null }
 val LocalDark = compositionLocalOf { false }
 
+/** The Pulse palette currently in effect; glass surfaces and widgets can read it. */
+internal val LocalPalette = compositionLocalOf<Palette?> { null }
+
+/** Semantic power colors, kept out of the Material role mapping so they never shift hue. */
+data class PowerColors(val on: Color, val off: Color, val maybe: Color)
+val LocalPowerColors = compositionLocalOf { PowerColors(Color(0xFF1F9D55), Color(0xFFD6453F), Color(0xFFB4790F)) }
+
 data class Accent(val name: String, val light: Color, val dark: Color, val lightContainer: Color, val darkContainer: Color)
 
 val ACCENTS = listOf(
@@ -56,46 +70,86 @@ val ACCENTS = listOf(
     Accent("Графіт", Color(0xFF3A3A3F), Color(0xFFE3E3E8), Color(0xFFE2E2E6), Color(0xFF3A3A3F)),
 )
 
-private fun scheme(a: Accent, dark: Boolean, amoled: Boolean): ColorScheme =
-    if (!dark) lightColorScheme(
-        primary = a.light, onPrimary = Color.White,
-        primaryContainer = a.lightContainer, onPrimaryContainer = a.light,
-        secondaryContainer = a.lightContainer, onSecondaryContainer = a.light,
-        background = Color(0xFFF6F7FB), surface = Color(0xFFF6F7FB),
-        surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
-        surfaceContainer = Color(0xFFF1F2F6), surfaceContainerHigh = Color(0xFFEBECF1),
-        surfaceContainerHighest = Color(0xFFE4E5EB),
-        outlineVariant = Color(0xFFDDDEE5),
-    ) else darkColorScheme(
-        primary = a.dark, onPrimary = Color(0xFF10131A),
-        primaryContainer = a.darkContainer, onPrimaryContainer = a.dark,
-        secondaryContainer = a.darkContainer, onSecondaryContainer = a.dark,
-        background = if (amoled) Color.Black else Color(0xFF111318),
-        surface = if (amoled) Color.Black else Color(0xFF111318),
-        surfaceContainerLowest = if (amoled) Color(0xFF0B0B0D) else Color(0xFF1A1C22),
-        surfaceContainerLow = if (amoled) Color(0xFF0F0F12) else Color(0xFF1C1E25),
-        surfaceContainer = if (amoled) Color(0xFF161619) else Color(0xFF22252C),
-        surfaceContainerHigh = if (amoled) Color(0xFF1D1D21) else Color(0xFF2A2D35),
-        surfaceContainerHighest = if (amoled) Color(0xFF26262B) else Color(0xFF33363F),
-        outlineVariant = if (amoled) Color(0xFF2A2A2F) else Color(0xFF3A3D46),
+private fun accentArgb(look: Look?, dark: Boolean, ctx: android.content.Context): Int {
+    // Widget/preview callers have no Look; they follow the Pulse prefs directly.
+    if (look == null) return Prefs.accent(ctx)
+    val a = ACCENTS[look.accent.coerceIn(0, ACCENTS.lastIndex)]
+    return (if (dark) a.dark else a.light).toArgb()
+}
+
+/** Maps the CSS-derived Pulse palette onto Material roles. Meaningful power colors stay as-is. */
+private fun schemeOf(p: Palette): ColorScheme {
+    val base = if (p.light) lightColorScheme() else darkColorScheme()
+    val acc = Color(p.acc)
+    val onAcc = Color(p.onAcc)
+    val bg = Color(p.bg)
+    val fg = Color(p.fg)
+    val soft = Color(Palette.mix(p.bg, p.acc, 86))
+    return base.copy(
+        primary = acc, onPrimary = onAcc,
+        primaryContainer = soft, onPrimaryContainer = fg,
+        secondary = acc, onSecondary = onAcc,
+        secondaryContainer = Color(p.panelBgStrong), onSecondaryContainer = fg,
+        tertiary = Color(p.ok), onTertiary = onAcc,
+        tertiaryContainer = Color(Palette.mix(p.bg, p.ok, 82)), onTertiaryContainer = fg,
+        error = Color(p.bad), onError = onAcc,
+        errorContainer = Color(Palette.mix(p.bg, p.bad, 82)), onErrorContainer = fg,
+        background = bg, onBackground = fg,
+        surface = bg, onSurface = fg,
+        surfaceVariant = Color(Palette.mix(p.bg, p.fg, 92)), onSurfaceVariant = Color(p.fgDim),
+        surfaceContainerLowest = Color(p.panelBg),
+        surfaceContainerLow = Color(p.panelBg),
+        surfaceContainer = Color(p.panelBg),
+        surfaceContainerHigh = Color(p.panelBgStrong),
+        surfaceContainerHighest = Color(p.panelBgStrong),
+        surfaceTint = acc,
+        outline = Color(p.fgMute), outlineVariant = Color(p.panelBd),
+        inverseSurface = fg, inverseOnSurface = bg,
     )
+}
+
+/** Shape honoring the user's corner prefs (rounded vs cut, radius scale). */
+@Composable
+fun pulseShape(radiusDp: Float): Shape {
+    val ctx = LocalContext.current
+    val r = (radiusDp * Prefs.cornerScale(ctx)).coerceIn(0f, 64f).dp
+    return if (Prefs.cornerStyle(ctx) == Shapes.CUT) CutCornerShape(r) else RoundedCornerShape(r)
+}
 
 @Composable
 fun AppTheme(look: Look? = null, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
-    val l = look ?: remember { Look(Settings(ctx)) }
-    val dark = when (l.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-    var cs = if (l.dynamicColor && Build.VERSION.SDK_INT >= 31) {
-        if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-    } else scheme(ACCENTS[l.accent.coerceIn(0, ACCENTS.lastIndex)], dark, l.amoled)
-    if (dark && l.amoled && l.dynamicColor) cs = cs.copy(background = Color.Black, surface = Color.Black)
+    val mode = look?.theme ?: Prefs.themeMode(ctx)
+    val dark = when (mode) {
+        Prefs.MODE_LIGHT -> false
+        Prefs.MODE_DARK -> true
+        else -> isSystemInDarkTheme()
+    }
+    SideEffect { Shapes.load(ctx) }
+    val palette = remember(dark, look?.accent) {
+        val raw = if (look != null) accentArgb(look, dark, ctx) else Prefs.accent(ctx)
+        Palette.of(raw, !dark)
+    }
+    val cs = if (look?.dynamicColor == true && Build.VERSION.SDK_INT >= 31) {
+        if (dark) dynamicDarkColorScheme(ctx).copy(background = Color.Transparent, surface = Color.Transparent)
+        else dynamicLightColorScheme(ctx).copy(background = Color.Transparent, surface = Color.Transparent)
+    } else schemeOf(palette)
+    val densityScale = when (look?.scale) { 0 -> 0.86f; 2 -> 1.08f; else -> 0.95f }
     val base = androidx.compose.ui.platform.LocalDensity.current
-    val k = when (l.scale) { 0 -> 0.86f; 2 -> 1.08f; else -> 0.95f }
-    val dens = androidx.compose.ui.unit.Density(base.density * k, base.fontScale)
+    val dens = androidx.compose.ui.unit.Density(base.density * densityScale, base.fontScale)
+    val cornerScale = Prefs.cornerScale(ctx).coerceIn(0.4f, Shapes.MAX_SCALE)
+    fun shape(dp: Float): CornerBasedShape =
+        (dp * cornerScale).dp.let { if (Prefs.cornerStyle(ctx) == Shapes.CUT) CutCornerShape(it) else RoundedCornerShape(it) }
+    val shapes = androidx.compose.material3.Shapes(
+        extraSmall = shape(8f), small = shape(12f), medium = shape(16f),
+        large = shape(24f), extraLarge = shape(30f),
+    )
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalLook provides l, LocalDark provides dark, androidx.compose.ui.platform.LocalDensity provides dens,
+        LocalLook provides look, LocalDark provides dark, LocalPalette provides palette,
+        LocalPowerColors provides PowerColors(Color(palette.ok), Color(palette.bad), Color(palette.warn)),
+        androidx.compose.ui.platform.LocalDensity provides dens,
     ) {
-        MaterialTheme(colorScheme = cs, content = content)
+        MaterialTheme(colorScheme = cs, shapes = shapes, content = content)
     }
 }
 

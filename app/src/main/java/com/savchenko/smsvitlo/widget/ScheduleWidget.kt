@@ -139,7 +139,7 @@ object WidgetRenderer {
         cv.drawRoundRect(RectF(0f, 0f, W.toFloat(), H.toFloat()), 22 * d, 22 * d, paint)
 
         val pad = 11 * d
-        val groups = cfg.groups.ifEmpty { Settings(c).groups.take(3) }
+        val groups = cfg.groups.ifEmpty { Settings(c).groups.filterNot { it.startsWith("ADDR:") }.take(3) }
         val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.text }
         val sub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.sub }
 

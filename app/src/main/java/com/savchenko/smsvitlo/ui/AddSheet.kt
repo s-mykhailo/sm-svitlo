@@ -161,8 +161,7 @@ private fun AddressTab(initial: Settings.Entry?, onResult: (Lookup?) -> Unit) {
     }
     LaunchedEffect(house) {
         val h = house
-        onResult(if (h != null && h.groups.isNotEmpty()) Lookup(city!!, street!!, h.num, h.groups.first(), h, approx = false,
-            otherGroups = h.groups.drop(1)) else null)
+        onResult(if (h != null) Address.lookupFor(city!!, street!!, h, approx = false) else null)
     }
 
     val st = streets

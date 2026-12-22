@@ -16,6 +16,8 @@ class Settings(ctx: Context) {
     ) {
         val hasAddress: Boolean get() = city != null && street != null && house != null
         val address: String get() = listOfNotNull(city, street?.let { if (house != null) "$it, $house" else it }).joinToString(", ")
+        /** ДТЕК не повернув чергу для цієї адреси (типово для Дніпра) - стежимо лише за статусом. */
+        val isAddressOnly: Boolean get() = id.startsWith("ADDR:")
     }
 
     var entries: List<Entry>
@@ -122,7 +124,9 @@ class Settings(ctx: Context) {
     data class WidgetCfg(val groups: List<String>, val style: Int, val alpha: Int, val tomorrow: Boolean)
 
     fun widget(id: Int): WidgetCfg = WidgetCfg(
-        groups = p.getString("w${id}_groups", null)?.split(',')?.filter { it.isNotBlank() } ?: groups.take(3),
+        // дефолт - без ADDR:-записів: для них немає погодинного графіка, у віджеті вони дали б лише "Немає даних"
+        groups = p.getString("w${id}_groups", null)?.split(',')?.filter { it.isNotBlank() }
+            ?: groups.filterNot { it.startsWith("ADDR:") }.take(3),
         style = p.getInt("w${id}_style", STYLE_COLOR),
         alpha = p.getInt("w${id}_alpha", 85),
         tomorrow = p.getBoolean("w${id}_tomorrow", false),

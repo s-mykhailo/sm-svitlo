@@ -30,7 +30,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -132,11 +134,15 @@ class MainActivity : ComponentActivity() {
         if (screen.startsWith("detail:") && detail == null) screen = "home"
 
         Box(Modifier.fillMaxSize()) {
+            Background()
             Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = Color.Transparent,
                 topBar = {
                     CenterAlignedTopAppBar(
-                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent,
+                        ),
                         title = {
                             Text(
                                 when { screen == "settings" -> "Налаштування"; detail != null -> "Графік відключень"; else -> "SM Світло" },
@@ -281,6 +287,32 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         }, Modifier.fillMaxWidth()) { Text("Вимкнути оптимізацію батареї") }
     }
+}
+
+/** Animated Pulse background (blobs + optional effect) sitting behind every screen. */
+@Composable
+private fun Background() {
+    val ctx = LocalContext.current
+    val palette = LocalPalette.current ?: return
+    val effect = Prefs.effect(ctx)
+    val bg = remember {
+        BgView(ctx).apply {
+            setPalette(palette)
+            setEffect(effect)
+        }
+    }
+    DisposableEffect(bg) {
+        bg.start()
+        onDispose { bg.stop() }
+    }
+    AndroidView(
+        factory = { bg },
+        modifier = Modifier.fillMaxSize(),
+        update = {
+            it.setPalette(palette)
+            it.setEffect(effect)
+        },
+    )
 }
 
 @Composable

@@ -82,6 +82,7 @@ object DtekWeb {
         }
         val ok = withTimeoutOrNull(35_000) { ready.await() } == true
         if (ok) loadedAt = System.currentTimeMillis()
+        else main.post { web?.destroy(); web = null; loadedAt = 0 } // антибот завис на половині - наступного разу стартуємо чисто
         return ok
     }
 
@@ -122,7 +123,7 @@ object DtekWeb {
     suspend fun bootstrap(ctx: Context, withStreets: Boolean): Boot? = mutex.withLock {
         lastUse = System.currentTimeMillis()
         try {
-            if (!ensurePage(ctx)) return null
+            if (!ensurePage(ctx) && !ensurePage(ctx)) return null
             val raw = run(
                 EXTRACT_JS + """
                 const r = await fetch(location.pathname, {credentials: 'include', cache: 'no-store'});
@@ -159,7 +160,7 @@ object DtekWeb {
     suspend fun houses(ctx: Context, city: String, street: String): JSONObject? = mutex.withLock {
         lastUse = System.currentTimeMillis()
         try {
-            if (!ensurePage(ctx)) return null
+            if (!ensurePage(ctx) && !ensurePage(ctx)) return null
             if (csrf == null || updateFact == null) {
                 // токен і updateFact беремо з поточної сторінки
                 val meta = run("""
